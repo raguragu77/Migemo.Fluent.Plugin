@@ -36,11 +36,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 - [C/Migemo 1.8.0](https://github.com/koron/cmigemo/releases/tag/v1.8.0) の DLL と辞書を公式の配布元から取得し、SHA256 を照合します。
 - Fluent Search の設定を `~\FluentSearch-settings-backup` にバックアップします。
-- Fluent Search を終了し、プラグインをコピーして起動し直します。
+- Fluent Search を終了し、プラグインをコピーして起動し直します。1.0.1 以前のフォルダー（`Migemo1.0.0.0`）が残っている場合は削除します。
 
 Fluent Search の更新後に動作しなくなった場合は、新しいバージョンに合わせた再ビルドが必要です。
 
-削除するときは Fluent Search を終了し、`%APPDATA%\Blast\FluentSearchPlugins\Migemo1.0.0.0` を削除してください。
+削除するときは Fluent Search を終了し、`%APPDATA%\Blast\FluentSearchPlugins\Migemo` を削除してください。
 
 ## ソースからビルドする
 
@@ -61,7 +61,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 `samples` フォルダーが Fluent Search のインデックスに登録されている状態で実行します。引数には、`migemo.dll` と `dict` フォルダーを置いたフォルダーを指定します。導入済みの場合は次のとおりです。
 
 ```powershell
-dotnet run --project Migemo.Tests -c Release -- "$env:APPDATA\Blast\FluentSearchPlugins\Migemo1.0.0.0\migemo"
+dotnet run --project Migemo.Tests -c Release -- "$env:APPDATA\Blast\FluentSearchPlugins\Migemo\migemo"
 ```
 
 ## C/Migemo のライセンス

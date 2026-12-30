@@ -6,3 +6,5 @@ Migemo.Fluent.Plugin/migemo/
 
 # 検索履歴などを含む設定のバックアップ
 settings-backup/
+
+dist/

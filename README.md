@@ -21,38 +21,47 @@ A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file nam
 - タブの一覧は UI オートメーションで取得し、3秒間使い回します。
 - 履歴、ブックマーク、Windows の設定項目には対応していません。
 
-## 必要なもの
+## インストール
 
-- Fluent Search 1.5.0.14（動作を確認したバージョン。標準の場所 `C:\Program Files\Fluent Search` にインストールされていること）
+Fluent Search 1.5.0.14（x64）で動作を確認しています。Fluent Search は標準の場所 `C:\Program Files\Fluent Search` にインストールされている必要があります。C/Migemo の DLL には [Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe)が必要です。
+
+1. [Releases](https://github.com/raguragu77/Migemo.Fluent.Plugin/releases) から `Migemo.Fluent.Plugin-<バージョン>.zip` をダウンロードし、展開します。
+2. 展開したフォルダーで次のコマンドを実行します。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+`install.ps1` は次の処理を行います。
+
+- [C/Migemo 1.8.0](https://github.com/koron/cmigemo/releases/tag/v1.8.0) の DLL と辞書を公式の配布元から取得し、SHA256 を照合します。
+- Fluent Search の設定を `~\FluentSearch-settings-backup` にバックアップします。
+- Fluent Search を終了し、プラグインをコピーして起動し直します。
+
+Fluent Search の更新後に動作しなくなった場合は、新しいバージョンに合わせた再ビルドが必要です。
+
+削除するときは Fluent Search を終了し、`%APPDATA%\Blast\FluentSearchPlugins\Migemo1.0.0.0` を削除してください。
+
+## ソースからビルドする
+
+必要なもの：
+
+- Fluent Search（インストール済みの DLL を直接参照します）
 - .NET 11 SDK
-- [C/Migemo 1.8.0](https://github.com/koron/cmigemo/releases/tag/v1.8.0) の `cmigemo-1.8.0-windows-msvc-amd64.zip`
-
-C/Migemo の DLL と辞書はこのリポジトリに含まれていません。zip を展開し、次のように配置してください。
-
-| zip 内のファイル | 配置先 |
-|---|---|
-| `bin\migemo.dll` | `Migemo.Fluent.Plugin\migemo\migemo.dll` |
-| `share\cmigemo\utf-8\` の中身 | `Migemo.Fluent.Plugin\migemo\dict\` |
-
-## ビルドと導入
 
 ```powershell
 dotnet build Migemo.Fluent.Plugin -c Release
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-`install.ps1` は Fluent Search の設定を `~\FluentSearch-settings-backup` にバックアップした後、Fluent Search を終了し、プラグインをコピーして起動し直します。
-
-インストール済みの Fluent Search の DLL を直接参照しているため、Fluent Search の更新後に動作しなくなった場合は再ビルドが必要です。
-
-削除するときは Fluent Search を終了し、`%APPDATA%\Blast\FluentSearchPlugins\Migemo1.0.0.0` を削除してください。
+配布用の zip は `pwsh -File .\package.ps1` で `dist` フォルダーに作成されます。
 
 ## テスト
 
-`samples` フォルダーが Fluent Search のインデックスに登録されている状態で実行します。
+`samples` フォルダーが Fluent Search のインデックスに登録されている状態で実行します。引数には、`migemo.dll` と `dict` フォルダーを置いたフォルダーを指定します。導入済みの場合は次のとおりです。
 
 ```powershell
-dotnet run --project Migemo.Tests -c Release -- Migemo.Fluent.Plugin\migemo
+dotnet run --project Migemo.Tests -c Release -- "$env:APPDATA\Blast\FluentSearchPlugins\Migemo1.0.0.0\migemo"
 ```
 
 ## C/Migemo のライセンス

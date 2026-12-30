@@ -15,6 +15,9 @@ public sealed class MigemoSearchApp : ISearchApplication
     private const int MaxResults = 30;
     private const int MaxApps = 8;
     private const int MaxTabs = 8;
+    // 標準のファイル検索は名前の点数を1.6倍し、更新日時などの分を加える。飛び飛びの一致より上に出るよう、それに合わせる
+    private const double FileScale = 1.6;
+    private const double FileBonus = 3;
     private readonly SearchApplicationInfo _info;
     private MigemoEngine? _migemo;
     private FluentIndex? _index;
@@ -70,7 +73,7 @@ public sealed class MigemoSearchApp : ISearchApplication
         {
             if (token.IsCancellationRequested) yield break;
             FileSearchResult result = FileSearchApp.CreateFromFileResult(file);
-            result.Score = score;
+            result.Score = score * FileScale + FileBonus;
             yield return result;
         }
 

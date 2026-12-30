@@ -1,14 +1,15 @@
 # Migemo.Fluent.Plugin
 
-A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file and app names by typing romaji (migemo search).
+A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file names, app names and browser tabs by typing romaji (migemo search).
 
-ローマ字のまま日本語のファイル名とアプリ名を検索する Fluent Search 用プラグインです。日本語入力に切り替える必要はありません。
+ローマ字のまま日本語のファイル名、アプリ名、ブラウザのタブを検索する Fluent Search 用プラグインです。日本語入力に切り替える必要はありません。
 
 | 入力 | 見つかる名前の例 |
 |---|---|
 | `tegami` | 手紙.txt、てがみ.txt、テガミ.txt |
 | `dentaku` | 電卓 |
 | `ekusupuro` | エクスプローラーのオプション |
+| `suizokukan` | 「水族館の営業時間」というタイトルのタブ |
 
 ## 使い方
 
@@ -16,7 +17,9 @@ A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file and
 
 - ファイル検索には Fluent Search の内蔵インデックスを使用します。インデックスサービスを有効にしてください。
 - Fluent Search の設定で除外したフォルダーは検索されません。
-- ブラウザのタブと Windows の設定項目には対応していません。
+- 開いているタブを選択すると、そのタブに切り替わります。動作を確認したブラウザは Microsoft Edge です。Chrome、Brave、Vivaldi も対象にしていますが、動作は未確認です。
+- タブの一覧は UI オートメーションで取得し、3秒間使い回します。
+- 履歴、ブックマーク、Windows の設定項目には対応していません。
 
 ## 必要なもの
 

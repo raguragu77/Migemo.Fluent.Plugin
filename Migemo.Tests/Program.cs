@@ -19,8 +19,21 @@ Check("濁点が分解された名前", S("tegami", "てがみ.txt".Normalize(Sy
 Check("濁点なしの照合", NameMatcher.Create("tegami", m.Query, true)!.Score("てかみサンフル.txt") > 0);
 Check("本来の照合では濁点を区別", S("tegami", "てかみ.txt") == 0);
 Check("英字だけの名前は対象外", S("kin", "Aurora.txt") == 0);
+Check("タブのタイトル", S("kintai", "2026年 勤怠一覧 - 社内ポータル") > 0);
 Index();
+Tabs();
 return bad;
+
+// 開いているタブは環境によって違うため、件数と時間の表示だけにする
+[MethodImpl(MethodImplOptions.NoInlining)]
+void Tabs()
+{
+    foreach (var w in new[] { "bijutsukan", "shokubutsuen", "suizokukan", "memori" })
+    {
+        var sw = Stopwatch.StartNew(); var r = TabSearch.Search(w, m.Query, 8, default);
+        Console.WriteLine($"タブ {w}: {r.Count}件 {sw.ElapsedMilliseconds}ms");
+    }
+}
 
 [MethodImpl(MethodImplOptions.NoInlining)]
 void Index()

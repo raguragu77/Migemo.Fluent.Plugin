@@ -14,13 +14,14 @@ public sealed class MigemoSearchApp : ISearchApplication
     private const string Tag = "migemo";
     private const int MaxResults = 30;
     private const int MaxApps = 8;
+    private const int MaxTabs = 8;
     private readonly SearchApplicationInfo _info;
     private MigemoEngine? _migemo;
     private FluentIndex? _index;
 
     public MigemoSearchApp()
     {
-        _info = new SearchApplicationInfo("Migemo", "ローマ字で日本語のファイル名・アプリ名を検索します", new List<ISearchOperation>())
+        _info = new SearchApplicationInfo("Migemo", "ローマ字で日本語のファイル名・アプリ名・ブラウザのタブを検索します", new List<ISearchOperation>())
         {
             MinimumSearchLength = NameMatcher.MinLetters,
             MinimumTagSearchLength = NameMatcher.MinLetters,
@@ -43,7 +44,12 @@ public sealed class MigemoSearchApp : ISearchApplication
 
     // ファイルは標準のファイル結果なので、操作も標準のファイル検索に任せる
     public ValueTask<IHandleResult> HandleSearchResult(ISearchResult searchResult) =>
-        searchResult is AppSearchResult app ? AppSearch.Handle(app) : FileSearchApp.Instance.HandleSearchResult(searchResult);
+        searchResult switch
+        {
+            AppSearchResult app => AppSearch.Handle(app),
+            TabSearchResult tab => ValueTask.FromResult(TabSearch.Handle(tab)),
+            _ => FileSearchApp.Instance.HandleSearchResult(searchResult)
+        };
 
     public async IAsyncEnumerable<ISearchResult> SearchAsync(SearchRequest request, [EnumeratorCancellation] CancellationToken token)
     {
@@ -67,5 +73,12 @@ public sealed class MigemoSearchApp : ISearchApplication
             result.Score = score;
             yield return result;
         }
+
+        // ファイルの表示を遅らせないよう、タブは最後に検索する
+        List<TabSearchResult> tabs = [];
+        try { tabs = await Task.Run(() => TabSearch.Search(text, _migemo.Query, MaxTabs, token), token); }
+        catch (OperationCanceledException) { yield break; }
+        catch (Exception e) { Trace.TraceError($"Migemo: タブ検索に失敗: {e}"); }
+        foreach (TabSearchResult tab in tabs) yield return tab;
     }
 }

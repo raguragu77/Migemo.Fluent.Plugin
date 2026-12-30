@@ -17,6 +17,7 @@ A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file nam
 
 - ファイル検索には Fluent Search の内蔵インデックスを使用します。インデックスサービスを有効にしてください。
 - Fluent Search の設定で除外したフォルダーは検索されません。
+- rclone などの FUSE ドライブとネットワークドライブのファイルには、サムネイルの代わりに標準のアイコンを表示します。サムネイルの作成に伴うダウンロードで、結果の表示が遅れるのを防ぐためです。
 - 開いているタブを選択すると、そのタブに切り替わります。動作を確認したブラウザは Microsoft Edge です。Chrome、Brave、Vivaldi も対象にしていますが、動作は未確認です。
 - タブの一覧は UI オートメーションで取得し、3秒間使い回します。
 - 履歴、ブックマーク、Windows の設定項目には対応していません。

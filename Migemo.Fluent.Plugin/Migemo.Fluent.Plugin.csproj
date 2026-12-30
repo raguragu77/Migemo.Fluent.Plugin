@@ -6,11 +6,11 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <!-- Blast の API 全体がプレビュー扱いのため。CA1416: 本体が Windows 専用のため -->
     <NoWarn>$(NoWarn);CA2252;CA1416</NoWarn>
-    <Version>1.0.2.0</Version>
+    <Version>1.0.3.0</Version>
     <FluentDir Condition="'$(FluentDir)'==''">C:\Program Files\Fluent Search</FluentDir>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Blast.API;Blast.API.Core;Blast.Core;Blast.AppsSearchApp;Interop.UIAutomationClient;Blast.FileSearchApp;Blast.FileSearchApp.Core;Blast.FileSearchApp.WindowsSearcher;FluentSearch.Indexer;Avalonia.Base;Avalonia.Controls;LangOverSDK">
+    <Reference Include="Blast.API;Blast.API.Core;Blast.Core;Blast.AppsSearchApp;Interop.UIAutomationClient;Blast.FileSearchApp;Blast.FileSearchApp.Core;Blast.FileSearchApp.WindowsSearcher;FluentSearch.Indexer;Avalonia.Base;Avalonia.Controls;LangOverSDK;System.Drawing.Common;System.Private.Windows.GdiPlus;System.Private.Windows.Core">
       <Private>false</Private>
     </Reference>
     <None Include="migemo\**" CopyToOutputDirectory="PreserveNewest" />

@@ -74,6 +74,9 @@ public sealed class MigemoSearchApp : ISearchApplication
             if (token.IsCancellationRequested) yield break;
             FileSearchResult result = FileSearchApp.CreateFromFileResult(file);
             result.Score = score * FileScale + FileBonus;
+            // 画像を先に入れておくと、本体はサムネイルを作らない
+            if (SlowDriveIcon.IsSlow(file.FullPath) && SlowDriveIcon.Get(file.FileName, file.IsDirectory) is { } icon)
+                result.PreviewImage = new BitmapImageResult(icon);
             yield return result;
         }
 

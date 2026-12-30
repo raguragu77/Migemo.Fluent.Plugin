@@ -2,6 +2,6 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>$(NoWarn);CA2252;CA1416</NoWarn><AssemblySearchPaths>C:\Program Files\Fluent Search;$(AssemblySearchPaths)</AssemblySearchPaths></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Migemo.Fluent.Plugin\Migemo.Fluent.Plugin.csproj" />
-    <Reference Include="Blast.API;Blast.API.Core;Blast.Core;Blast.FileSearchApp;Blast.FileSearchApp.Core;Blast.FileSearchApp.WindowsSearcher;FluentSearch.Indexer"><Private>false</Private></Reference>
+    <Reference Include="Blast.API;Blast.API.Core;Blast.Core;Blast.FileSearchApp;Blast.FileSearchApp.Core;Blast.FileSearchApp.WindowsSearcher;FluentSearch.Indexer;System.Drawing.Common;System.Private.Windows.GdiPlus;System.Private.Windows.Core"><Private>false</Private></Reference>
   </ItemGroup>
 </Project>

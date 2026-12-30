@@ -20,6 +20,7 @@ Check("濁点なしの照合", NameMatcher.Create("tegami", m.Query, true)!.Scor
 Check("本来の照合では濁点を区別", S("tegami", "てかみ.txt") == 0);
 Check("英字だけの名前は対象外", S("kin", "Aurora.txt") == 0);
 Check("タブのタイトル", S("kintai", "2026年 勤怠一覧 - 社内ポータル") > 0);
+Icons();
 Index();
 Tabs();
 return bad;
@@ -46,4 +47,13 @@ void Index()
         Console.WriteLine($"{w}: {r.Count}件 {ms}ms サンプル{samples}");
         if (w.StartsWith("tegami")) Check(w + " でサンプル2種類", samples == 2);
     }
+}
+
+[MethodImpl(MethodImplOptions.NoInlining)]
+void Icons()
+{
+    Check("システムドライブは標準のサムネイルのまま", !SlowDriveIcon.IsSlow(Environment.SystemDirectory));
+    Check("ネットワークの共有は標準アイコン", SlowDriveIcon.IsSlow(@"\\server\share\a.mp4"));
+    foreach (var (name, dir) in new[] { ("a.mp4", false), ("a.unknownext", false), ("noext", false), ("folder", true) })
+        using (var icon = SlowDriveIcon.Get(name, dir)) Check($"アイコン {name} {icon?.Width}px", icon is { Width: >= 32 });
 }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- Blast の API 全体がプレビュー扱いのため。CA1416: 本体が Windows 専用のため -->
+    <NoWarn>$(NoWarn);CA2252;CA1416</NoWarn>
+    <Version>1.0.0.0</Version>
+    <FluentDir Condition="'$(FluentDir)'==''">C:\Program Files\Fluent Search</FluentDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Blast.API;Blast.API.Core;Blast.Core;Blast.AppsSearchApp;Blast.FileSearchApp;Blast.FileSearchApp.Core;Blast.FileSearchApp.WindowsSearcher;FluentSearch.Indexer;Avalonia.Base;Avalonia.Controls;LangOverSDK">
+      <Private>false</Private>
+    </Reference>
+    <None Include="migemo\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="pluginsInfo.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup><AssemblySearchPaths>$(FluentDir);$(AssemblySearchPaths)</AssemblySearchPaths></PropertyGroup>
+</Project>

@@ -1,0 +1,8 @@
+bin/
+obj/
+
+# C/Migemo の DLL と辞書（README の手順で配置する）
+Migemo.Fluent.Plugin/migemo/
+
+# 検索履歴などを含む設定のバックアップ
+settings-backup/

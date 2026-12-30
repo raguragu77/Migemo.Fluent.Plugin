@@ -1,0 +1,71 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Blast.AppsSearchApp;
+using Blast.Core.Interfaces;
+using Blast.Core.Objects;
+using Blast.Core.Results;
+using Blast.FileSearchApp;
+using Blast.FileSearchApp.Core.Interfaces;
+
+namespace Migemo.Fluent.Plugin;
+
+public sealed class MigemoSearchApp : ISearchApplication
+{
+    private const string Tag = "migemo";
+    private const int MaxResults = 30;
+    private const int MaxApps = 8;
+    private readonly SearchApplicationInfo _info;
+    private MigemoEngine? _migemo;
+    private FluentIndex? _index;
+
+    public MigemoSearchApp()
+    {
+        _info = new SearchApplicationInfo("Migemo", "ローマ字で日本語のファイル名・アプリ名を検索します", new List<ISearchOperation>())
+        {
+            MinimumSearchLength = NameMatcher.MinLetters,
+            MinimumTagSearchLength = NameMatcher.MinLetters,
+            IsProcessSearchEnabled = false,
+            ApplicationIconGlyph = "\uE721",
+            SearchAllTime = ApplicationSearchTime.Moderate,
+            DefaultSearchTags = new List<SearchTag> { new() { Name = Tag } }
+        };
+    }
+
+    public SearchApplicationInfo GetApplicationInfo() => _info;
+
+    public ValueTask LoadSearchApplicationAsync()
+    {
+        string dir = Path.GetDirectoryName(typeof(MigemoSearchApp).Assembly.Location)!;
+        _migemo = new MigemoEngine(Path.Combine(dir, "migemo"));
+        _index = new FluentIndex();
+        return ValueTask.CompletedTask;
+    }
+
+    // ファイルは標準のファイル結果なので、操作も標準のファイル検索に任せる
+    public ValueTask<IHandleResult> HandleSearchResult(ISearchResult searchResult) =>
+        searchResult is AppSearchResult app ? AppSearch.Handle(app) : FileSearchApp.Instance.HandleSearchResult(searchResult);
+
+    public async IAsyncEnumerable<ISearchResult> SearchAsync(SearchRequest request, [EnumeratorCancellation] CancellationToken token)
+    {
+        if (_migemo == null || _index == null) yield break;
+        if (!string.IsNullOrEmpty(request.SearchedTag) && !request.SearchedTag.Equals(Tag, StringComparison.OrdinalIgnoreCase)) yield break;
+        string text = request.SearchedText ?? "";
+        List<AppSearchResult> apps = [];
+        try { apps = await Task.Run(() => AppSearch.Search(text, _migemo.Query, MaxApps, token), token); }
+        catch (OperationCanceledException) { yield break; }
+        catch (Exception e) { Trace.TraceError($"Migemo: アプリ検索に失敗: {e}"); } // ファイル検索は続ける
+        foreach (AppSearchResult app in apps) yield return app;
+
+        List<(IFileResult File, double Score)> found;
+        try { found = await Task.Run(() => _index.Search(text, _migemo.Query, MaxResults, token), token); }
+        catch (OperationCanceledException) { yield break; }
+
+        foreach (var (file, score) in found)
+        {
+            if (token.IsCancellationRequested) yield break;
+            FileSearchResult result = FileSearchApp.CreateFromFileResult(file);
+            result.Score = score;
+            yield return result;
+        }
+    }
+}

@@ -15,11 +15,12 @@ namespace Migemo.Fluent.Plugin;
 public static partial class TabSearch
 {
     // 同じ一致度なら、アプリの下、ファイルの上に出す
-    private const double TabBonus = 1;
+    private const double TabBonus = MigemoSearchApp.FileBonus + 1;
+    public const string Tag = "tab";
     // 1文字入力するたびにブラウザへ問い合わせないよう、一覧を短時間だけ使い回す
     private static readonly TimeSpan CacheTime = TimeSpan.FromSeconds(3);
     private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase) { "msedge", "chrome", "brave", "vivaldi" };
-    private static readonly SearchTag[] Tags = [new SearchTag { Name = "tab" }];
+    private static readonly SearchTag[] Tags = [new SearchTag { Name = Tag }];
     private static readonly Lock Gate = new();
     private static List<BrowserTab> _tabs = [];
     private static long _loadedAt;
@@ -28,13 +29,13 @@ public static partial class TabSearch
 
     public static List<TabSearchResult> Search(string text, Func<string, string> migemo, int max, CancellationToken token)
     {
-        NameMatcher? matcher = NameMatcher.Create(text, migemo);
+        TitleMatcher? matcher = TitleMatcher.Create(text, migemo);
         if (matcher == null) return [];
         token.ThrowIfCancellationRequested();
         return GetTabs()
             .Select(t => (Tab: t, Score: matcher.Score(t.Title))).Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score).Take(max)
-            .Select(x => new TabSearchResult(x.Tab, text, x.Score + TabBonus, Tags)).ToList();
+            .Select(x => new TabSearchResult(x.Tab, text, x.Score * MigemoSearchApp.FileScale + TabBonus, Tags)).ToList();
     }
 
     public static IHandleResult Handle(TabSearchResult result)

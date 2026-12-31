@@ -19,7 +19,17 @@ Check("濁点が分解された名前", S("tegami", "てがみ.txt".Normalize(Sy
 Check("濁点なしの照合", NameMatcher.Create("tegami", m.Query, true)!.Score("てかみサンフル.txt") > 0);
 Check("本来の照合では濁点を区別", S("tegami", "てかみ.txt") == 0);
 Check("英字だけの名前は対象外", S("kin", "Aurora.txt") == 0);
-Check("タブのタイトル", S("kintai", "2026年 勤怠一覧 - 社内ポータル") > 0);
+double T(string q, string title) => TitleMatcher.Create(q, m.Query)?.Score(title) ?? -1;
+const string Spider = "蜘蛛ですが、なにか？ 第1話 - 漫画";
+Check("タブのタイトル", T("kintai", "2026年 勤怠一覧 - 社内ポータル") > 0);
+foreach (var q in new[] { "kumo", "kumodesuga", "kumo desuga", "kumodesugananika", "KumoDesuga", "蜘蛛", "蜘蛛ですが" }) Check("タブ " + q, T(q, Spider) > 0);
+Check("タブ 3語に区切る", T("tenseishitarasuraimu", "転生したらスライムだった件") > 0);
+Check("タブ 区切った一致は下", T("kumodesuga", Spider) < T("manga", Spider));
+Check("タブ 英字のタイトル", T("github", "Releases · GitHub") > 0);
+Check("タブ 無関係", T("kumodesuga", "写真の一覧") == 0 && T("蜘蛛", "写真の一覧") == 0);
+Check("タブ 短い語は対象外", T("te", "手紙") == -1 && T("蜘", Spider) == -1);
+Check("タブ 記号や長い入力で例外が出ない", T("a\"b\\[( tegami", "手紙") == 0 && T(new string('a', 200), "手紙") == 0);
+Check("ファイルの照合は区切らない", S("kumodesuga", Spider) == 0);
 Icons();
 Index();
 Tabs();
@@ -29,7 +39,7 @@ return bad;
 [MethodImpl(MethodImplOptions.NoInlining)]
 void Tabs()
 {
-    foreach (var w in new[] { "bijutsukan", "shokubutsuen", "suizokukan", "memori" })
+    foreach (var w in new[] { "bijutsukan", "shokubutsuen", "suizokukan", "memori", "kumodesuga", "manga", "漫画", "github" })
     {
         var sw = Stopwatch.StartNew(); var r = TabSearch.Search(w, m.Query, 8, default);
         Console.WriteLine($"タブ {w}: {r.Count}件 {sw.ElapsedMilliseconds}ms");

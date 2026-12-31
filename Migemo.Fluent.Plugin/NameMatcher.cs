@@ -34,7 +34,7 @@ public sealed class NameMatcher
     public static string RemoveVoicing(string s) =>
         s.Normalize(NormalizationForm.FormD).Replace("\u3099", "").Replace("\u309A", "").Normalize(NormalizationForm.FormC);
 
-    private static bool IsRomaji(string w) =>
+    internal static bool IsRomaji(string w) =>
         w.Length >= MinLetters && char.IsAsciiLetter(w[0]) && w.All(c => char.IsAsciiLetter(c) || c is '-' or '\'');
 
     /// <summary>一致しなければ 0。先頭からの一致ほど高い。入力どおりの一致だけなら標準の検索で出るため 0。</summary>
@@ -60,4 +60,81 @@ public sealed class NameMatcher
         }
         return viaMigemo ? score / _words.Count : 0;
     }
+}
+
+/// <summary>
+/// タブのタイトルの判定。日本語版ブラウザのタブは標準の検索で出ないため、入力どおりの一致も対象にする。
+/// 「kumodesuga」のように続けて入力した語は、辞書の語に区切って「蜘蛛ですが」に一致させる。
+/// </summary>
+public sealed partial class TitleMatcher
+{
+    public const int MinLength = 2;
+    private const int MaxParts = 3;
+    private const int MaxSplitLength = 24; // 長い入力で区切り方が増えすぎないようにする
+    // 辞書の展開は「蜘蛛」を「蜘」のように短縮することがあるため、残りの漢字を2文字まで許す
+    private const string RestOfWord = @"[\u4E00-\u9FFF\u3005]{0,2}";
+    private readonly List<(string Raw, Regex? Pattern, Regex? Split)> _words;
+
+    private TitleMatcher(List<(string, Regex?, Regex?)> words) => _words = words;
+
+    /// <summary>検索できる長さの語がなければ null。英字は3文字、日本語などは2文字から。</summary>
+    public static TitleMatcher? Create(string input, Func<string, string> migemo)
+    {
+        string[] words = input.Normalize(NormalizationForm.FormC).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (!words.Any(w => w.Length >= (Ascii.IsValid(w) ? NameMatcher.MinLetters : MinLength))) return null;
+        return new TitleMatcher(words.Select(w =>
+        {
+            if (!NameMatcher.IsRomaji(w)) return (w, (Regex?)null, (Regex?)null);
+            string romaji = w.ToLowerInvariant();
+            return (w, ToRegex(migemo(romaji)), ToRegex(SplitPattern(romaji, migemo)));
+        }).ToList());
+    }
+
+    /// <summary>一致しなければ 0。先頭からの一致ほど高く、区切って見つけた一致は低い。</summary>
+    public double Score(string title)
+    {
+        title = title.Normalize(NormalizationForm.FormC);
+        string? letters = null;
+        double score = 0;
+        foreach (var (raw, pattern, split) in _words)
+        {
+            int at = title.IndexOf(raw, StringComparison.OrdinalIgnoreCase);
+            if (at < 0 && pattern?.Match(title) is { Success: true } m) at = m.Index;
+            if (at >= 0)
+            {
+                score += at == 0 ? 6 : 4;
+                continue;
+            }
+            // 「ですが、なにか」のような語の途中の記号や空白は無視する
+            letters ??= Symbols().Replace(title, "");
+            if (split?.Match(letters) is not { Success: true } s) return 0;
+            score += s.Index == 0 ? 3 : 2;
+        }
+        return score / _words.Count;
+    }
+
+    private static string SplitPattern(string word, Func<string, string> migemo)
+    {
+        var cache = new Dictionary<string, string>();
+        var patterns = new List<string>();
+        string Expand(string s) => cache.TryGetValue(s, out string? p) ? p : cache[s] = $"(?:{migemo(s)}){RestOfWord}";
+        void Cut(int from, int parts, string before)
+        {
+            patterns.Add(before + Expand(word[from..]));
+            if (parts == MaxParts || word.Length > MaxSplitLength) return;
+            for (int i = from + NameMatcher.MinLetters; i <= word.Length - NameMatcher.MinLetters; i++)
+                if ("aiueon".Contains(word[i - 1])) Cut(i, parts + 1, before + Expand(word[from..i]));
+        }
+        Cut(0, 1, "");
+        return string.Join('|', patterns);
+    }
+
+    private static Regex? ToRegex(string pattern)
+    {
+        try { return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant); }
+        catch (ArgumentException) { return null; } // 正規表現として読めない場合は文字どおりの照合だけにする
+    }
+
+    [GeneratedRegex(@"[\s\p{P}\p{S}]")]
+    private static partial Regex Symbols();
 }

@@ -15,9 +15,10 @@ public sealed class MigemoSearchApp : ISearchApplication
     private const int MaxResults = 30;
     private const int MaxApps = 8;
     private const int MaxTabs = 8;
+    private const int MaxTaggedTabs = 50;
     // 標準のファイル検索は名前の点数を1.6倍し、更新日時などの分を加える。飛び飛びの一致より上に出るよう、それに合わせる
-    private const double FileScale = 1.6;
-    private const double FileBonus = 3;
+    internal const double FileScale = 1.6;
+    internal const double FileBonus = 3;
     private readonly SearchApplicationInfo _info;
     private MigemoEngine? _migemo;
     private FluentIndex? _index;
@@ -26,12 +27,12 @@ public sealed class MigemoSearchApp : ISearchApplication
     {
         _info = new SearchApplicationInfo("Migemo", "ローマ字で日本語のファイル名・アプリ名・ブラウザのタブを検索します", new List<ISearchOperation>())
         {
-            MinimumSearchLength = NameMatcher.MinLetters,
-            MinimumTagSearchLength = NameMatcher.MinLetters,
+            MinimumSearchLength = TitleMatcher.MinLength, // ファイルとアプリは3文字以上のローマ字だけを検索する
+            MinimumTagSearchLength = TitleMatcher.MinLength,
             IsProcessSearchEnabled = false,
             ApplicationIconGlyph = "\uE721",
             SearchAllTime = ApplicationSearchTime.Moderate,
-            DefaultSearchTags = new List<SearchTag> { new() { Name = Tag } }
+            DefaultSearchTags = new List<SearchTag> { new() { Name = Tag }, new() { Name = TabSearch.Tag } }
         };
     }
 
@@ -57,8 +58,14 @@ public sealed class MigemoSearchApp : ISearchApplication
     public async IAsyncEnumerable<ISearchResult> SearchAsync(SearchRequest request, [EnumeratorCancellation] CancellationToken token)
     {
         if (_migemo == null || _index == null) yield break;
-        if (!string.IsNullOrEmpty(request.SearchedTag) && !request.SearchedTag.Equals(Tag, StringComparison.OrdinalIgnoreCase)) yield break;
+        bool tabsOnly = TabSearch.Tag.Equals(request.SearchedTag, StringComparison.OrdinalIgnoreCase);
+        if (!tabsOnly && !string.IsNullOrEmpty(request.SearchedTag) && !request.SearchedTag.Equals(Tag, StringComparison.OrdinalIgnoreCase)) yield break;
         string text = request.SearchedText ?? "";
+        if (tabsOnly)
+        {
+            foreach (TabSearchResult tab in await SearchTabs(text, MaxTaggedTabs, token)) yield return tab;
+            yield break;
+        }
         List<AppSearchResult> apps = [];
         try { apps = await Task.Run(() => AppSearch.Search(text, _migemo.Query, MaxApps, token), token); }
         catch (OperationCanceledException) { yield break; }
@@ -81,10 +88,14 @@ public sealed class MigemoSearchApp : ISearchApplication
         }
 
         // ファイルの表示を遅らせないよう、タブは最後に検索する
-        List<TabSearchResult> tabs = [];
-        try { tabs = await Task.Run(() => TabSearch.Search(text, _migemo.Query, MaxTabs, token), token); }
-        catch (OperationCanceledException) { yield break; }
+        foreach (TabSearchResult tab in await SearchTabs(text, MaxTabs, token)) yield return tab;
+    }
+
+    private async Task<List<TabSearchResult>> SearchTabs(string text, int max, CancellationToken token)
+    {
+        try { return await Task.Run(() => TabSearch.Search(text, _migemo!.Query, max, token), token); }
+        catch (OperationCanceledException) { }
         catch (Exception e) { Trace.TraceError($"Migemo: タブ検索に失敗: {e}"); }
-        foreach (TabSearchResult tab in tabs) yield return tab;
+        return [];
     }
 }

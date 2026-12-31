@@ -29,7 +29,14 @@ Check("タブ 英字のタイトル", T("github", "Releases · GitHub") > 0);
 Check("タブ 無関係", T("kumodesuga", "写真の一覧") == 0 && T("蜘蛛", "写真の一覧") == 0);
 Check("タブ 短い語は対象外", T("te", "手紙") == -1 && T("蜘", Spider) == -1);
 Check("タブ 記号や長い入力で例外が出ない", T("a\"b\\[( tegami", "手紙") == 0 && T(new string('a', 200), "手紙") == 0);
-Check("ファイルの照合は区切らない", S("kumodesuga", Spider) == 0);
+Check("ファイル 通常の照合は区切らない", S("kumodesuga", Spider) == 0);
+double F(string q, string name) => NameMatcher.Create(q, m.Query, split: true)?.Score(name) ?? -1;
+foreach (var q in new[] { "kumodesuga", "kumodesugananika", "KumoDesuga" }) Check("ファイル 区切り " + q, F(q, Spider) > 0);
+Check("ファイル 区切り 空白との組み合わせ", F("kumodesuga 1", Spider) > 0 && F("kumodesuga 2", Spider) == 0);
+Check("ファイル 区切った一致は通常の一致より下", F("kumodesuga manga", Spider) is > 0 and < 4 && F("kumodesuga", "蜘蛛ですが.txt") is > 0 and < 4);
+Check("ファイル 区切り 無関係", F("kumodesuga", "写真の一覧.txt") == 0);
+Check("ファイル 区切れない語だけなら対象外", F("itoi", "糸井.txt") == -1 && F(new string('a', 200), "手紙") == -1);
+Check("ファイル 区切り 濁点なしの照合", NameMatcher.Create("tegamisanpuru", m.Query, true, true)!.Score("てかみサンフル.txt") > 0);
 Icons();
 Index();
 Tabs();
@@ -50,7 +57,7 @@ void Tabs()
 void Index()
 {
     var index = new FluentIndex();
-    foreach (var w in new[] { "tegami", "tegami", "kintai", "shiryou", "kin", "sha", "kaig", "shashin", "keiyaku", "tegami sanpuru" })
+    foreach (var w in new[] { "tegami", "tegami", "kintai", "shiryou", "kin", "sha", "kaig", "shashin", "keiyaku", "tegami sanpuru", "tegamisanpuru" })
     {
         var sw = Stopwatch.StartNew(); var r = index.Search(w, m.Query, 30, default); long ms = sw.ElapsedMilliseconds;
         int samples = r.Select(x => x.File.FileName).Where(n => n.EndsWith("サンプル.txt")).Distinct().Count();

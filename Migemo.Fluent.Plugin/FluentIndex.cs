@@ -16,24 +16,37 @@ public sealed class FluentIndex
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Blast", "FileIndex")
     });
 
-    /// <summary>一致度の高い順、同じなら更新日時の新しい順。ローマ字を含まない入力なら空。</summary>
+    /// <summary>
+    /// 一致度の高い順、同じなら更新日時の新しい順。ローマ字を含まない入力なら空。
+    /// max 件に満たないときだけ、続けて入力した語を区切って探し、後ろに加える。
+    /// </summary>
     public List<(IFileResult File, double Score)> Search(string text, Func<string, string> migemo, int max, CancellationToken token)
     {
-        // 本体は濁点・半濁点を取り除いた名前を照合に渡してくる。それで候補を拾い、後で本来の名前と照合する
-        NameMatcher? loose = NameMatcher.Create(text, migemo, ignoreVoicing: true);
-        NameMatcher? strict = NameMatcher.Create(text, migemo);
-        if (loose == null || strict == null) return [];
+        if (NameMatcher.Create(text, migemo) is not { } strict) return [];
 
         lock (_refreshLock) _catalog.Refresh(); // 変更がなければすぐ戻る
         var views = _catalog.Acquire();
         try
         {
+            var found = Find(strict, false).Take(max).ToList();
+            if (found.Count < max && !token.IsCancellationRequested && NameMatcher.Create(text, migemo, split: true) is { } split)
+            {
+                var known = found.Select(x => x.File.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                found.AddRange(Find(split, true).Where(x => !known.Contains(x.File.FullPath)).Take(max - found.Count));
+            }
+            return found;
+        }
+        finally { FileIndexCatalog.Release(views); }
+
+        IEnumerable<(IFileResult File, double Score)> Find(NameMatcher matcher, bool split)
+        {
+            // 本体は濁点・半濁点を取り除いた名前を照合に渡してくる。それで候補を拾い、後で本来の名前と照合する
+            NameMatcher loose = NameMatcher.Create(text, migemo, ignoreVoicing: true, split) ?? matcher;
             var searcher = new FileIndexSearcher((name, _) => loose.Score(name));
             var request = new FileSearchRequest { Search = text, MaxFilesToProcess = MaxCandidates, Recursive = true, UseParallelism = true };
             return searcher.Search(views, request, token)
-                .Select(f => (File: f, Score: strict.Score(f.FileName))).Where(x => x.Score > 0)
-                .OrderByDescending(x => x.Score).ThenByDescending(x => x.File.DateModified).Take(max).ToList();
+                .Select(f => (File: f, Score: matcher.Score(f.FileName))).Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score).ThenByDescending(x => x.File.DateModified);
         }
-        finally { FileIndexCatalog.Release(views); }
     }
 }

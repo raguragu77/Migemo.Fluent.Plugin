@@ -11,6 +11,6 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 # DebugType=none: DLL にビルドした PC のフォルダー名を残さない
 & $DotNet build $proj -c Release --no-incremental -p:DebugType=none -o "$stage\plugin"
 if ($LASTEXITCODE) { throw 'Build failed.' }
-Copy-Item (Join-Path $PSScriptRoot 'install.ps1'), (Join-Path $PSScriptRoot 'README.md') $stage
+Copy-Item (Join-Path $PSScriptRoot 'install.ps1'), (Join-Path $PSScriptRoot 'README.md'), (Join-Path $PSScriptRoot 'LICENSE') $stage
 Compress-Archive $stage "$stage.zip" -Force
 Get-FileHash "$stage.zip" -Algorithm SHA256

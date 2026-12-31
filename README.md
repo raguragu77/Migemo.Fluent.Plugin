@@ -74,4 +74,8 @@ dotnet run --project Migemo.Tests -c Release -- Migemo.Fluent.Plugin\dict\dictio
 
 C/Migemo は使用せず、独自の照合で migemo 検索を行います。ローマ字をひらがなの読みに直し、名前の中の「かな」や「辞書の語」で読みを最後まで進められるかを調べます。
 
-辞書は UniDic、Mozc、SudachiDict から作成しています。出典とライセンスは [SOURCES.md](Migemo.Fluent.Plugin/dict/SOURCES.md) を参照してください。
+辞書は UniDic、Mozc、SudachiDict から作成しています。出典は [SOURCES.md](Migemo.Fluent.Plugin/dict/SOURCES.md)（配布用の zip では `plugin\dict`）を参照してください。
+
+## ライセンス
+
+プログラムは [MIT License](LICENSE) で提供します。辞書には各素材のライセンスが適用されます。条文は SOURCES.md と同じフォルダーにあります。

@@ -1,7 +1,10 @@
 bin/
 obj/
 
-# C/Migemo の DLL と辞書（README の手順で配置する）
+# build-dict.ps1 で作る辞書
+Migemo.Fluent.Plugin/dict/dictionary.txt
+
+# 1.0.4 以前で使っていた C/Migemo
 Migemo.Fluent.Plugin/migemo/
 
 # 検索履歴などを含む設定のバックアップ

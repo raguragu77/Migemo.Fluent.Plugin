@@ -6,27 +6,8 @@ if (-not (Test-Path $src)) { $src = Join-Path $PSScriptRoot 'Migemo.Fluent.Plugi
 $root = Join-Path $env:APPDATA 'Blast'
 $dst = Join-Path $root 'FluentSearchPlugins\Migemo'
 if (-not (Test-Path "$src\Migemo.Fluent.Plugin.dll")) { throw 'Build output not found.' }
+if (-not (Test-Path "$src\dict\dictionary.txt")) { throw 'Dictionary not found. Run build-dict.ps1 and build again.' }
 if (-not (Test-Path $exe)) { throw "Fluent Search not found: $exe" }
-
-# C/Migemo は同梱していないため、なければ公式の配布元から取得する
-if (-not (Test-Path "$src\migemo\migemo.dll") -or -not (Test-Path "$src\migemo\dict\migemo-dict")) {
-    $name = 'cmigemo-1.8.0-windows-msvc-amd64'
-    $url = "https://github.com/koron/cmigemo/releases/download/v1.8.0/$name.zip"
-    $work = Join-Path ([IO.Path]::GetTempPath()) ('migemo-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory $work | Out-Null
-    try {
-        Write-Host "Downloading $url"
-        $ProgressPreference = 'SilentlyContinue'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest $url -OutFile "$work\migemo.zip" -UseBasicParsing
-        if ((Get-FileHash "$work\migemo.zip" -Algorithm SHA256).Hash -ne '9147445CDFF8C15F8CD06126B1AFB1FBECEFC55C4A5CCBA9A3D0D1C5F9D15AD1') { throw 'C/Migemo: SHA256 mismatch.' }
-        Expand-Archive "$work\migemo.zip" $work
-        New-Item -ItemType Directory -Force "$src\migemo\dict" | Out-Null
-        Copy-Item "$work\$name\bin\migemo.dll" "$src\migemo"
-        Copy-Item "$work\$name\share\cmigemo\utf-8\*" "$src\migemo\dict" -Exclude 'migemo-dict-zh'
-    }
-    finally { Remove-Item $work -Recurse -Force }
-}
 
 # 設定を退避する（検索履歴を含むため、OneDrive で同期されない場所に置く）
 $backup = Join-Path $HOME ('FluentSearch-settings-backup\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
@@ -44,6 +25,8 @@ try {
     for ($i = 1; ; $i++) {
         try {
             Copy-Item "$src\*" $dst -Recurse -Force
+            # 1.0.4 以前で使っていた C/Migemo
+            if (Test-Path "$dst\migemo\migemo.dll") { Remove-Item "$dst\migemo" -Recurse -Force }
             # 1.0.1 以前はフォルダー名にバージョンが付いていた。残すと二重に読み込まれるため削除する
             Get-ChildItem (Split-Path $dst) -Directory |
                 Where-Object { $_.Name -match '^Migemo\d+(\.\d+)+$' -and (Test-Path "$($_.FullName)\Migemo.Fluent.Plugin.dll") } |

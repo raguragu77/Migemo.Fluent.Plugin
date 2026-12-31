@@ -20,7 +20,7 @@ public sealed class MigemoSearchApp : ISearchApplication
     internal const double FileScale = 1.6;
     internal const double FileBonus = 3;
     private readonly SearchApplicationInfo _info;
-    private MigemoEngine? _migemo;
+    private ReadingDictionary? _dictionary;
     private FluentIndex? _index;
 
     public MigemoSearchApp()
@@ -41,7 +41,7 @@ public sealed class MigemoSearchApp : ISearchApplication
     public ValueTask LoadSearchApplicationAsync()
     {
         string dir = Path.GetDirectoryName(typeof(MigemoSearchApp).Assembly.Location)!;
-        _migemo = new MigemoEngine(Path.Combine(dir, "migemo"));
+        _dictionary = new ReadingDictionary(Path.Combine(dir, "dict", "dictionary.txt"));
         _index = new FluentIndex();
         return ValueTask.CompletedTask;
     }
@@ -57,7 +57,7 @@ public sealed class MigemoSearchApp : ISearchApplication
 
     public async IAsyncEnumerable<ISearchResult> SearchAsync(SearchRequest request, [EnumeratorCancellation] CancellationToken token)
     {
-        if (_migemo == null || _index == null) yield break;
+        if (_dictionary == null || _index == null) yield break;
         bool tabsOnly = TabSearch.Tag.Equals(request.SearchedTag, StringComparison.OrdinalIgnoreCase);
         if (!tabsOnly && !string.IsNullOrEmpty(request.SearchedTag) && !request.SearchedTag.Equals(Tag, StringComparison.OrdinalIgnoreCase)) yield break;
         string text = request.SearchedText ?? "";
@@ -67,13 +67,13 @@ public sealed class MigemoSearchApp : ISearchApplication
             yield break;
         }
         List<AppSearchResult> apps = [];
-        try { apps = await Task.Run(() => AppSearch.Search(text, _migemo.Query, MaxApps, token), token); }
+        try { apps = await Task.Run(() => AppSearch.Search(text, _dictionary, MaxApps, token), token); }
         catch (OperationCanceledException) { yield break; }
         catch (Exception e) { Trace.TraceError($"Migemo: アプリ検索に失敗: {e}"); } // ファイル検索は続ける
         foreach (AppSearchResult app in apps) yield return app;
 
         List<(IFileResult File, double Score)> found;
-        try { found = await Task.Run(() => _index.Search(text, _migemo.Query, MaxResults, token), token); }
+        try { found = await Task.Run(() => _index.Search(text, _dictionary, MaxResults, token), token); }
         catch (OperationCanceledException) { yield break; }
 
         foreach (var (file, score) in found)
@@ -93,7 +93,7 @@ public sealed class MigemoSearchApp : ISearchApplication
 
     private async Task<List<TabSearchResult>> SearchTabs(string text, int max, CancellationToken token)
     {
-        try { return await Task.Run(() => TabSearch.Search(text, _migemo!.Query, max, token), token); }
+        try { return await Task.Run(() => TabSearch.Search(text, _dictionary!, max, token), token); }
         catch (OperationCanceledException) { }
         catch (Exception e) { Trace.TraceError($"Migemo: タブ検索に失敗: {e}"); }
         return [];

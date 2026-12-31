@@ -15,9 +15,9 @@ public static class AppSearch
     private const double AppBonus = 2;
     private static readonly SearchTag[] Tags = [new SearchTag { Name = "apps" }];
 
-    public static List<AppSearchResult> Search(string text, Func<string, string> migemo, int max, CancellationToken token)
+    public static List<AppSearchResult> Search(string text, ReadingDictionary dictionary, int max, CancellationToken token)
     {
-        NameMatcher? matcher = NameMatcher.Create(text, migemo);
+        NameMatcher? matcher = NameMatcher.Create(text, dictionary);
         if (matcher == null || DirectoryFinder.DirectoryFinderInstance is not { } finder) return [];
         token.ThrowIfCancellationRequested();
         return finder.GetInstalledApps()

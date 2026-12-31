@@ -27,9 +27,9 @@ public static partial class TabSearch
 
     public sealed record BrowserTab(string Title, string Browser, IUIAutomationElement Element, nint Window);
 
-    public static List<TabSearchResult> Search(string text, Func<string, string> migemo, int max, CancellationToken token)
+    public static List<TabSearchResult> Search(string text, ReadingDictionary dictionary, int max, CancellationToken token)
     {
-        TitleMatcher? matcher = TitleMatcher.Create(text, migemo);
+        TitleMatcher? matcher = TitleMatcher.Create(text, dictionary);
         if (matcher == null) return [];
         token.ThrowIfCancellationRequested();
         return GetTabs()

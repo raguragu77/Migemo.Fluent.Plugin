@@ -20,14 +20,14 @@ A [Fluent Search](https://fluentsearch.net) plugin for finding Japanese file nam
 - Fluent Search の設定で除外したフォルダーは検索されません。
 - rclone などの FUSE ドライブとネットワークドライブのファイルには、サムネイルの代わりに標準のアイコンを表示します。サムネイルの作成に伴うダウンロードで、結果の表示が遅れるのを防ぐためです。
 - 開いているタブを選択すると、そのタブに切り替わります。動作を確認したブラウザは Microsoft Edge です。Chrome、Brave、Vivaldi も対象にしていますが、動作は未確認です。
-- 続けて入力したローマ字は、3語まで自動で区切って検索します（1語は3文字以上、入力は24文字まで）。ファイルは、区切らない検索の結果が30件に満たないときに区切って検索し、その結果を下に表示します。アプリ名は区切らないため、空白を入れてください。
+- 複数の語を続けたローマ字でも、辞書の語をつなげて検索します。ファイルは、1語としての検索結果が30件に満たないときに検索し、下に表示します。アプリ名は対象外のため、空白を入れてください。
 - タブは、日本語（2文字以上）や英語（3文字以上）をそのまま入力しても検索できます。
 - タブの一覧は UI オートメーションで取得し、3秒間使い回します。
 - 履歴、ブックマーク、Windows の設定項目には対応していません。
 
 ## インストール
 
-Fluent Search 1.5.0.14（x64）で動作を確認しています。Fluent Search は標準の場所 `C:\Program Files\Fluent Search` にインストールされている必要があります。C/Migemo の DLL には [Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe)が必要です。
+Fluent Search 1.5.0.14（x64）で動作を確認しています。Fluent Search は標準の場所 `C:\Program Files\Fluent Search` にインストールされている必要があります。
 
 1. [Releases](https://github.com/raguragu77/Migemo.Fluent.Plugin/releases) から `Migemo.Fluent.Plugin-<バージョン>.zip` をダウンロードし、展開します。
 2. 展開したフォルダーで次のコマンドを実行します。
@@ -38,9 +38,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 `install.ps1` は次の処理を行います。
 
-- [C/Migemo 1.8.0](https://github.com/koron/cmigemo/releases/tag/v1.8.0) の DLL と辞書を公式の配布元から取得し、SHA256 を照合します。
 - Fluent Search の設定を `~\FluentSearch-settings-backup` にバックアップします。
-- Fluent Search を終了し、プラグインをコピーして起動し直します。1.0.1 以前のフォルダー（`Migemo1.0.0.0`）が残っている場合は削除します。
+- Fluent Search を終了し、プラグインをコピーして起動し直します。以前のバージョンのフォルダー（`Migemo1.0.0.0`）と C/Migemo（`migemo`）が残っている場合は削除します。
 
 Fluent Search の更新後に動作しなくなった場合は、新しいバージョンに合わせた再ビルドが必要です。
 
@@ -53,7 +52,10 @@ Fluent Search の更新後に動作しなくなった場合は、新しいバー
 - Fluent Search（インストール済みの DLL を直接参照します）
 - .NET 11 SDK
 
+辞書はリポジトリに含まれないため、最初に `build-dict.ps1` で作成します。素材を約195MBダウンロードします。配布用の zip の `plugin\dict\dictionary.txt` を `Migemo.Fluent.Plugin\dict` にコピーしても構いません。
+
 ```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\build-dict.ps1
 dotnet build Migemo.Fluent.Plugin -c Release
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
@@ -62,12 +64,14 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 ## テスト
 
-`samples` フォルダーが Fluent Search のインデックスに登録されている状態で実行します。引数には、`migemo.dll` と `dict` フォルダーを置いたフォルダーを指定します。導入済みの場合は次のとおりです。
+`samples` フォルダーが Fluent Search のインデックスに登録されている状態で実行します。引数には辞書のファイルを指定します。
 
 ```powershell
-dotnet run --project Migemo.Tests -c Release -- "$env:APPDATA\Blast\FluentSearchPlugins\Migemo\migemo"
+dotnet run --project Migemo.Tests -c Release -- Migemo.Fluent.Plugin\dict\dictionary.txt
 ```
 
-## C/Migemo のライセンス
+## 検索のしくみと辞書
 
-C/Migemo は MIT License、配布されている辞書は SKK-JISYO.L をもとにしているため GPL で提供されています。
+C/Migemo は使用せず、独自の照合で migemo 検索を行います。ローマ字をひらがなの読みに直し、名前の中の「かな」や「辞書の語」で読みを最後まで進められるかを調べます。
+
+辞書は UniDic、Mozc、SudachiDict から作成しています。出典とライセンスは [SOURCES.md](Migemo.Fluent.Plugin/dict/SOURCES.md) を参照してください。

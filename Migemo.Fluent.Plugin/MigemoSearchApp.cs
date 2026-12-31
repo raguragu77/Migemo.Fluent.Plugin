@@ -20,12 +20,14 @@ public sealed class MigemoSearchApp : ISearchApplication
     internal const double FileScale = 1.6;
     internal const double FileBonus = 3;
     private readonly SearchApplicationInfo _info;
+    private readonly MigemoSettings _settings;
     private ReadingDictionary? _dictionary;
     private FluentIndex? _index;
 
     public MigemoSearchApp()
     {
-        _info = new SearchApplicationInfo("Migemo", "ローマ字で日本語のファイル名・アプリ名・ブラウザのタブを検索します", new List<ISearchOperation>())
+        _info = new SearchApplicationInfo("Migemo", Language.Pick("Find Japanese file names, app names and browser tabs by typing romaji",
+            "ローマ字で日本語のファイル名・アプリ名・ブラウザのタブを検索します"), new List<ISearchOperation>())
         {
             MinimumSearchLength = TitleMatcher.MinLength, // ファイルとアプリは3文字以上のローマ字だけを検索する
             MinimumTagSearchLength = TitleMatcher.MinLength,
@@ -34,12 +36,15 @@ public sealed class MigemoSearchApp : ISearchApplication
             SearchAllTime = ApplicationSearchTime.Moderate,
             DefaultSearchTags = new List<SearchTag> { new() { Name = Tag }, new() { Name = TabSearch.Tag } }
         };
+        _settings = new MigemoSettings(_info);
+        _info.SettingsPage = _settings;
     }
 
     public SearchApplicationInfo GetApplicationInfo() => _info;
 
     public ValueTask LoadSearchApplicationAsync()
     {
+        _settings.Translate();
         string dir = Path.GetDirectoryName(typeof(MigemoSearchApp).Assembly.Location)!;
         _dictionary = new ReadingDictionary(Path.Combine(dir, "dict", "dictionary.txt"));
         _index = new FluentIndex();

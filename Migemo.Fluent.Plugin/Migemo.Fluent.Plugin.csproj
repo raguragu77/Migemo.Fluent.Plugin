@@ -6,7 +6,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <!-- Blast の API 全体がプレビュー扱いのため。CA1416: 本体が Windows 専用のため -->
     <NoWarn>$(NoWarn);CA2252;CA1416</NoWarn>
-    <Version>1.1.1.0</Version>
+    <Version>1.1.2.0</Version>
     <FluentDir Condition="'$(FluentDir)'==''">C:\Program Files\Fluent Search</FluentDir>
   </PropertyGroup>
   <ItemGroup>

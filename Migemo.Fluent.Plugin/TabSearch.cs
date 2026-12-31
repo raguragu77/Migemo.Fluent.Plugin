@@ -106,14 +106,15 @@ public sealed class TabSearchResult : InformationalSearchResult
 {
     private static readonly ISearchOperation[] Operations = [new SwitchOperation()];
 
-    private sealed class SwitchOperation() : SearchOperationBase("タブに切り替え", "このタブを表示します", "\uE8AB");
+    private sealed class SwitchOperation() : SearchOperationBase(
+        Language.Pick("Switch to tab", "タブに切り替え"), Language.Pick("Show this tab", "このタブを表示します"), "\uE8AB");
 
     private readonly string _id;
 
     public TabSearch.BrowserTab Tab { get; }
 
     public TabSearchResult(TabSearch.BrowserTab tab, string searchedText, double score, ICollection<SearchTag> tags)
-        : base(tab.Title, searchedText, "タブ", score, new List<ISearchOperation>(Operations), tags)
+        : base(tab.Title, searchedText, Language.Pick("Tab", "タブ"), score, new List<ISearchOperation>(Operations), tags)
     {
         Tab = tab;
         _id = string.Join('.', tab.Element.GetRuntimeId());
